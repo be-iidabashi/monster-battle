@@ -236,10 +236,80 @@ class App:
 
     # 技選択シーン
     def update_select_move_scene(self):
-        pass
+        if pyxel.btnr(pyxel.KEY_UP):
+            # 上ボタンが離されるとき
+            self.select_triangle.select(is_up=True)
+
+        elif pyxel.btnr(pyxel.KEY_DOWN):
+            # 下ボタンが離されるとき
+            self.select_triangle.select()
+
+        elif pyxel.btnr(pyxel.KEY_SPACE):
+            # スペースボタンが離されるとき
+            if self.select_triangle.y1 == MESSAGE_Y[4]:
+                # 行動選択シーンに戻る
+                self.select_triangle.reset(MESSAGE_Y[1])
+                self.scene = SELECT_ACTION_SCENE
+            else:
+                index = MESSAGE_Y.index(self.select_triangle.y1)
+                try:
+                    # プレイヤーの行動
+                    my_action = {
+                        "is_player": True,
+                        "monster": self.my_monster_battling,
+                        "move": self.my_monster_battling.base_monster_instance.moves[
+                            index
+                        ],
+                    }
+                    # 相手の行動
+                    opponent_action = {
+                        "is_player": False,
+                        "monster": self.opponent_monster_battling,
+                        "move": self.opponent_monster_battling.base_monster_instance.moves[
+                            random.randrange(
+                                len(
+                                    self.opponent_monster_battling.base_monster_instance.moves
+                                )
+                            )
+                        ],
+                    }
+                    self.actions = [my_action, opponent_action]
+                    # 素早さの差を取得
+                    delta_speed = (
+                        self.my_monster_battling.base_monster_instance.speed
+                        - self.opponent_monster_battling.base_monster_instance.speed
+                    )
+                    # 素早さが速い方が先手、遅い方が後手
+                    if delta_speed > 0:
+                        self.actions = [my_action, opponent_action]
+                    elif delta_speed < 0:
+                        self.actions = [opponent_action, my_action]
+                    else:
+                        # 素早さが同じだと50%で決まる
+                        if random.randrange(2):
+                            self.actions = [my_action, opponent_action]
+                        else:
+                            self.actions = [opponent_action, my_action]
+                    # 技名シーンに移動
+                    self.scene = MOVE_NAME_SCENE
+
+                except IndexError:
+                    # 選択した技がないとき
+                    return
 
     def draw_select_move_scene(self):
-        pass
+        # 選択肢として描画する情報
+        choices = []
+        for move in self.my_monster_battling.base_monster_instance.moves:
+            choices.append(
+                f"{move.name} タイプ:{move.type} 威力:{move.power} 命中:{move.accuracy}"
+            )
+        # 技の選択肢を描画
+        _draw_choices(choices)
+        # 「戻る」を描画
+        WRITER.draw(SELECTED_MESSAGE_X, MESSAGE_Y[4], "もどる", MESSAGE_FONT_SIZE, 0)
+        # 三角形の描画
+        self.select_triangle.draw()
 
     # モンスター選択シーン
     def update_select_monster_scene(self):
