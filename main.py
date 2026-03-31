@@ -81,7 +81,13 @@ def _draw_choices(choices):
 
 # メッセージを描画する関数
 def _draw_message(message, y=0):
-    pass
+        WRITER.draw(
+            MESSAGE_X,
+            MESSAGE_Y[y],
+            message,
+            MESSAGE_FONT_SIZE,
+            0,
+        )
 
 
 class App:
@@ -320,11 +326,31 @@ class App:
 
     # 技名シーン
     def update_move_name_scene(self):
-        pass
+        time.sleep(1)
+        # 技シーンに移動
+        self.scene = MOVE_SCENE
 
     def draw_move_name_scene(self):
-        pass
+        try:
+            # 順に行動する
+            self.action = self.actions.pop(0)
+        except IndexError:
+            # 残っている行動がなくなれば次の行動選択シーンに移動
+            self.select_triangle.reset(MESSAGE_Y[1])
+            self.scene = SELECT_ACTION_SCENE
+            return
 
+        # 技のメッセージを描画
+        if self.action["is_player"]:
+            # 自分の行動のとき
+            _draw_message(
+                f"{self.action['monster'].base_monster_instance.name}の{self.action['move'].name}！"
+            )
+        else:
+            # 相手の行動のとき
+            _draw_message(
+                f"相手の{self.action['monster'].base_monster_instance.name}の{self.action['move'].name}！"
+            )
     # 技シーン
     def update_move_scene(self):
         pass
