@@ -38,12 +38,45 @@ MONSTER_Y = HEIGHT * 0.4
 
 # モンスター名とHPバーを描画する関数
 def _draw_monster_name_and_hp(monster, x, y, is_visible=True):
-    pass
+    # 名前を描画
+    WRITER.draw(x, y - 30, monster.base_monster_instance.name, 16, 0)
+    # HPバーを描画
+    # 最大HP
+    pyxel.rect(x, y - 10, 100, 10, 0)
+    # 現在HP
+    hp_ratio = monster.hp_now / monster.base_monster_instance.hp
+    if hp_ratio < 0.25:
+        # HPが1/4未満のとき赤色
+        hp_color = 8
+    elif hp_ratio < 0.5:
+        # HPが1/4以上1/2未満のとき黄色
+        hp_color = 10
+    else:
+        hp_color = 11
+    pyxel.rect(x, y - 10, 100 * hp_ratio, 10, hp_color)
+    if is_visible:
+        # HP情報を描画
+        WRITER.draw(
+            x,
+            y,
+            f"{monster.hp_now}/{monster.base_monster_instance.hp}",
+            16,
+            0,
+        )
 
 
 # 選択肢を描画する関数
 def _draw_choices(choices):
-    pass
+    counter = 0
+    for choice in choices:
+        WRITER.draw(
+            SELECTED_MESSAGE_X,
+            MESSAGE_Y[counter],
+            choice,
+            MESSAGE_FONT_SIZE,
+            0,
+        )
+        counter += 1
 
 
 # メッセージを描画する関数
@@ -56,9 +89,34 @@ class App:
         pyxel.init(WIDTH, HEIGHT)
         pyxel.load("./resource.pyxres")
         self.scene = SELECT_ACTION_SCENE
+        self.select_triangle = SelectTriangle(
+            base_x=MESSAGE_X,
+            base_y=MESSAGE_Y[0],
+            delta_y=DELTA_MESSAGE_Y,
+            y1_max=MESSAGE_Y[1],
+        )
         self.game_settings()
 
     def game_settings(self):
+        # 自分のモンスター
+        self.my_monsters = [
+            Monster(
+                x=MY_MONSTER_X,
+                y=MONSTER_Y,
+                base_monster_instance=ALL_MONSTERS[random.choice([0, 2, 4])],
+            ),
+        ]
+        # 相手のモンスター
+        self.opponent_monsters = [
+            Monster(
+                x=OPPONENT_MONSTER_X,
+                y=MONSTER_Y,
+                base_monster_instance=ALL_MONSTERS[random.choice([0, 2, 4])],
+            ),
+        ]
+        # 場に出ているモンスター
+        self.my_monster_battling = self.my_monsters[0]
+        self.opponent_monster_battling = self.opponent_monsters[0]
         pyxel.run(self.update, self.draw)
 
     def save(self):
@@ -101,6 +159,24 @@ class App:
 
     def draw(self):
         pyxel.cls(7)
+        # メッセージ描画枠を描画
+        pyxel.rectb(15, HEIGHT * 0.66 - 15, WIDTH - 30, HEIGHT * 0.33, 0)
+        # 場に出ているプレイヤーのモンスターを描画
+        self.my_monster_battling.draw_monster(is_facing_right=True)
+        # モンスターの名前とHPを描画
+        _draw_monster_name_and_hp(
+            self.my_monster_battling, MY_MONSTER_X, MONSTER_Y - 80
+        )
+        # 場に出ている相手モンスターを描画
+        self.opponent_monster_battling.draw_monster()
+        # モンスターの名前とHPを描画
+        _draw_monster_name_and_hp(
+            self.opponent_monster_battling,
+            OPPONENT_MONSTER_X - 50,
+            MONSTER_Y - 80,
+            is_visible=False,
+        )
+
         if self.scene == SELECT_ACTION_SCENE:
             # 行動選択シーン
             self.draw_select_action_scene()
@@ -137,10 +213,26 @@ class App:
 
     # 行動選択シーン
     def update_select_action_scene(self):
-        pass
+        if pyxel.btnr(pyxel.KEY_UP):
+            # 上ボタンが離されるとき
+            self.select_triangle.select(is_up=True)
+
+        elif pyxel.btnr(pyxel.KEY_DOWN):
+            # 下ボタンが離されるとき
+            self.select_triangle.select()
+
+        elif pyxel.btnr(pyxel.KEY_SPACE):
+            # スペースボタンが離されるとき
+            if self.select_triangle.y1 == MESSAGE_Y[0]:
+                # 技選択シーンに移動
+                self.select_triangle.reset(MESSAGE_Y[4])
+                self.scene = SELECT_MOVE_SCENE
 
     def draw_select_action_scene(self):
-        pass
+        # 行動の選択肢を描画
+        _draw_choices(["たたかう", "モンスター"])
+        # 三角形の描画
+        self.select_triangle.draw()
 
     # 技選択シーン
     def update_select_move_scene(self):
