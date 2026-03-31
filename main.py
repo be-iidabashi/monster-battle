@@ -353,10 +353,48 @@ class App:
             )
     # 技シーン
     def update_move_scene(self):
-        pass
+        if self.action["is_player"]:
+            if self.my_monster_battling.x < MY_MONSTER_X + 50:
+                self.my_monster_battling.x = MY_MONSTER_X + 50
+                return
+            elif self.my_monster_battling.x == MY_MONSTER_X + 50:
+                self.my_monster_battling.x = MY_MONSTER_X
+            # 技の結果
+            result, message = self.my_monster_battling.get_result_of_move(
+                self.action["move"], self.opponent_monster_battling
+            )
+            self.result = result
+            self.message = message
+        else:
+            # 相手のモンスターの行動
+            if self.opponent_monster_battling.x > OPPONENT_MONSTER_X - 50:
+                self.opponent_monster_battling.x = OPPONENT_MONSTER_X - 50
+                return
+            elif self.opponent_monster_battling.x == OPPONENT_MONSTER_X - 50:
+                self.opponent_monster_battling.x = OPPONENT_MONSTER_X
+            # 技の結果
+            result, message = self.opponent_monster_battling.get_result_of_move(
+                self.action["move"], self.my_monster_battling
+            )
+            self.result = result
+            self.message = message
+        print(f"result: {self.result}")
+        print(f"message: {self.message}")
+        # 技によるHP処理シーンに移動
+        self.scene = MOVE_HP_SCENE
 
     def draw_move_scene(self):
-        pass
+        # 技のメッセージを描画
+        if self.action["is_player"]:
+            # 自分の行動のとき
+            _draw_message(
+                f"{self.action['monster'].base_monster_instance.name}の{self.action['move'].name}！"
+            )
+        else:
+            # 相手の行動のとき
+            _draw_message(
+                f"相手の{self.action['monster'].base_monster_instance.name}の{self.action['move'].name}！"
+            )
 
     # 技によるHP処理シーン
     def update_move_hp_scene(self):

@@ -66,7 +66,41 @@ class Monster:
             )
 
     def get_result_of_move(self, move, target):
-        pass
+        message = []
+        if move.accuracy > random.randrange(100):
+            # 命中したとき
+            # 技の相性
+            compatibility = target.base_monster_instance.compatibility[move.type]
+            if compatibility > 1:
+                message.append("効果は抜群だ！")
+            elif compatibility < 1:
+                message.append("効果はいまひとつだ...")
+            # モンスターのタイプと技のタイプが一致していれば 1.5 倍の補正が乗る
+            if move.type == self.base_monster_instance.type:
+                type_match = 1.5
+            else:
+                type_match = 1
+            # ダメージ
+            base_damage = round(
+                11
+                * self.base_monster_instance.attack
+                * move.power
+                * type_match
+                * target.base_monster_instance.compatibility[move.type]
+                / (25 * target.base_monster_instance.defense)
+            )
+            damage = round(base_damage * random.randint(85, 100) / 100)
+            if target.hp_now - damage <= 0:
+                # HPが0以下の値になるとき
+                result = 0
+                message.append(f"{target.base_monster_instance.name}はやられた")
+            else:
+                result = target.hp_now - damage
+        else:
+            # 外れたとき
+            result = target.hp_now
+            message.append("しかし当たらなかった！")
+        return result, message
 
 
 class Move:
